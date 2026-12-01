@@ -1,0 +1,1610 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101116">
+  <title>Graphico — Graphing Calculator</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101116;
+      --panel: #17191f;
+      --panel-raised: #1d2027;
+      --surface: #1b1d24;
+      --surface-strong: #252831;
+      --surface-hover: #30333d;
+      --field: #14161b;
+      --canvas: #121419;
+      --grid: #252831;
+      --grid-axis: #525660;
+      --grid-label: #818590;
+      --grid-origin: #b5b8c2;
+      --tangent: #f4f4f6b8;
+      --point-outline: #15171c;
+      --border-soft: #2b2e38;
+      --border-input: #30333c;
+      --muted-strong: #c4c6cf;
+      --text-soft: #aeb1ba;
+      --line: #2b2e37;
+      --muted: #898d9a;
+      --text: #f3f3f5;
+      --blue: #70a5ff;
+      --green: #67d7b1;
+      --purple: #b19aff;
+      --orange: #ffb36b;
+      font-family: Inter, ui-sans-serif, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    :root[data-theme="light"] {
+      color-scheme: light;
+      --bg: #f3f5f9;
+      --panel: #ffffff;
+      --panel-raised: #f7f8fb;
+      --surface: #f2f4f8;
+      --surface-strong: #e8ebf2;
+      --surface-hover: #dce1eb;
+      --field: #ffffff;
+      --canvas: #fbfcfe;
+      --grid: #e5e8ef;
+      --grid-axis: #a4adbd;
+      --grid-label: #687286;
+      --grid-origin: #4a556a;
+      --tangent: #354158b8;
+      --point-outline: #ffffff;
+      --border-soft: #dce1ea;
+      --border-input: #d4d9e3;
+      --muted-strong: #596276;
+      --text-soft: #596276;
+      --line: #dce1ea;
+      --muted: #6c7485;
+      --text: #202636;
+      --blue: #3976de;
+      --green: #178763;
+      --purple: #7958cf;
+      --orange: #c56a22;
+    }
+    :root[data-theme="ocean"] {
+      color-scheme: dark;
+      --bg: #0d1620;
+      --panel: #111f2b;
+      --panel-raised: #162633;
+      --surface: #152430;
+      --surface-strong: #203342;
+      --surface-hover: #2a4051;
+      --field: #0e1a24;
+      --canvas: #0c1721;
+      --grid: #20303d;
+      --grid-axis: #526777;
+      --grid-label: #91a1ac;
+      --grid-origin: #bdcbd3;
+      --tangent: #e9f2f7b8;
+      --point-outline: #0d1620;
+      --border-soft: #263a49;
+      --border-input: #304656;
+      --muted-strong: #becbd2;
+      --text-soft: #b1c0c9;
+      --line: #263a49;
+      --muted: #92a2ad;
+      --text: #e9f0f3;
+      --blue: #7ab8ff;
+      --green: #72dfbd;
+      --purple: #c1a8ff;
+      --orange: #ffc078;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); color: var(--text); }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    .app { display: flex; flex-direction: column; min-height: 100vh; }
+    .topbar {
+      height: 66px; padding: 0 25px; display: flex; align-items: center; justify-content: space-between;
+      border-bottom: 1px solid var(--line); background: var(--bg); flex: 0 0 auto;
+    }
+    .brand { display: flex; align-items: center; gap: 11px; font-size: 15px; font-weight: 650; letter-spacing: -.3px; }
+    .brand-mark { width: 29px; height: 29px; border-radius: 9px; display: grid; place-items: center; color: #14151a; background: var(--blue); }
+    .brand-mark svg { width: 17px; height: 17px; }
+    .brand-caption { margin-left: 2px; padding-left: 13px; border-left: 1px solid var(--line); color: var(--muted); font-weight: 450; font-size: 12px; }
+    .top-actions { display: flex; align-items: center; gap: 12px; }
+    .page-switch { display: inline-flex; align-items: center; gap: 4px; }
+    .page-button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px; border: 1px solid transparent; border-radius: 8px; background: transparent; color: var(--muted); font-size: 11px; cursor: pointer; }
+    .page-button:hover { background: var(--surface); color: var(--text); }
+    .page-button.active { border-color: var(--line); background: var(--surface); color: var(--text); }
+    .page-button svg { width: 15px; height: 15px; }
+    .mode-switch { display: inline-flex; gap: 3px; padding: 4px; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; }
+    .mode-button { border: 0; background: transparent; padding: 7px 13px; border-radius: 7px; color: var(--muted); font-size: 12px; cursor: pointer; transition: .15s ease; }
+    .mode-button.active { background: var(--surface-hover); color: var(--text); box-shadow: 0 1px 3px #0002; }
+    .mode-button:hover:not(.active) { color: var(--text); }
+    .top-icon, .icon-button {
+      display: grid; place-items: center; border: 1px solid var(--line); background: var(--surface); color: var(--muted-strong);
+      width: 34px; height: 34px; border-radius: 9px; cursor: pointer; transition: background .15s, color .15s;
+    }
+    .top-icon:hover, .icon-button:hover { color: var(--text); background: var(--surface-hover); }
+    .top-icon svg, .icon-button svg { width: 16px; height: 16px; }
+    .layout { display: grid; grid-template-columns: 330px minmax(0, 1fr); flex: 1; min-height: 0; }
+    .layout[hidden], .mode-switch[hidden], .top-icon[hidden] { display: none; }
+    .sidebar { border-right: 1px solid var(--line); background: var(--panel); display: flex; flex-direction: column; min-height: 0; }
+    .sidebar-heading { padding: 24px 20px 17px; display: flex; align-items: center; justify-content: space-between; }
+    .eyebrow { color: var(--muted); text-transform: uppercase; letter-spacing: 1.15px; font-size: 10px; font-weight: 650; }
+    .sidebar-heading h1 { margin: 6px 0 0; font-size: 20px; letter-spacing: -.65px; font-weight: 570; }
+    .add-button { display: flex; align-items: center; gap: 6px; border: 1px solid var(--line); background: var(--surface-strong); padding: 7px 10px; border-radius: 8px; color: var(--text); font-size: 11px; cursor: pointer; }
+    .add-button:hover { background: var(--surface-hover); }
+    .add-button svg { width: 14px; height: 14px; }
+    .equation-list { padding: 0 13px 10px; display: flex; flex-direction: column; gap: 9px; }
+    .equation-card { --curve-color: var(--blue); background: var(--surface); border: 1px solid var(--border-soft); border-radius: 11px; overflow: hidden; transition: border-color .15s, opacity .15s; }
+    .equation-card.selected { border-color: color-mix(in srgb, var(--curve-color) 60%, var(--line)); }
+    .equation-card.hidden-curve { opacity: .53; }
+    .equation-top { display: flex; align-items: center; gap: 8px; padding: 11px 11px 8px; }
+    .curve-toggle { display: grid; place-items: center; width: 21px; height: 21px; flex: 0 0 auto; border: 0; background: transparent; cursor: pointer; }
+    .curve-dot { width: 10px; height: 10px; border-radius: 50%; background: var(--curve-color); box-shadow: 0 0 11px color-mix(in srgb, var(--curve-color) 43%, transparent); }
+    .hidden-curve .curve-dot { background: transparent; border: 1.5px solid var(--curve-color); box-shadow: none; }
+    .equation-label { flex: 1; color: var(--grid-label); font-size: 11px; font-weight: 600; }
+    .remove-button { border: 0; background: transparent; color: var(--muted); font-size: 18px; line-height: 1; width: 25px; height: 25px; border-radius: 6px; cursor: pointer; }
+    .remove-button:hover { color: #e85d68; background: var(--surface-strong); }
+    .equation-input-wrap { display: flex; align-items: center; gap: 8px; margin: 0 11px 11px 14px; }
+    .equation-input { width: 100%; min-width: 0; padding: 8px 9px; color: var(--text); background: var(--field); border: 1px solid var(--border-input); border-radius: 7px; outline: none; font-family: "SFMono-Regular", Consolas, monospace; font-size: 12px; }
+    .equation-input:focus { border-color: color-mix(in srgb, var(--curve-color) 65%, #525561); }
+    .equation-input.invalid { border-color: #ef7373; }
+    .expression-error { padding: 0 14px 9px; color: #ff9090; font-size: 10px; line-height: 1.4; }
+    .add-equation { margin: 1px 13px 0; padding: 10px; border: 1px dashed var(--line); border-radius: 9px; color: var(--muted); background: transparent; font-size: 11px; text-align: center; cursor: pointer; }
+    .add-equation:hover { color: var(--text); border-color: var(--muted); }
+    .sidebar-bottom { margin-top: auto; padding: 15px 19px 18px; border-top: 1px solid var(--line); }
+    .convert-note { display: flex; gap: 9px; align-items: flex-start; color: var(--muted); font-size: 10px; line-height: 1.55; }
+    .convert-note svg { flex: 0 0 auto; width: 15px; height: 15px; margin-top: 1px; color: var(--blue); }
+    .convert-note strong { color: var(--muted-strong); font-weight: 550; }
+    .examples { margin-top: 14px; }
+    .examples-title { margin-bottom: 8px; color: var(--muted); font-size: 10px; }
+    .example-chips { display: flex; flex-wrap: wrap; gap: 6px; }
+    .example-chip { border: 1px solid var(--line); background: var(--panel-raised); color: var(--text-soft); border-radius: 6px; padding: 5px 7px; cursor: pointer; font-family: "SFMono-Regular", Consolas, monospace; font-size: 10px; }
+    .example-chip:hover { border-color: var(--muted); color: var(--text); }
+    .main { display: flex; flex-direction: column; min-width: 0; min-height: 0; padding: 19px 22px 18px; }
+    .graph-heading { display: flex; justify-content: space-between; align-items: center; margin: 0 2px 14px; flex: 0 0 auto; }
+    .graph-heading h2 { margin: 0; font-size: 14px; font-weight: 550; letter-spacing: -.15px; }
+    .graph-subtitle { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .graph-tools { display: flex; align-items: center; gap: 7px; }
+    .intersection-button { display: flex; align-items: center; gap: 6px; height: 34px; padding: 0 9px; border: 1px solid var(--line); border-radius: 8px; background: var(--surface); color: var(--muted-strong); font-size: 11px; cursor: pointer; }
+    .intersection-button:hover, .intersection-button.active { border-color: var(--blue); color: var(--text); }
+    .intersection-button svg { width: 15px; height: 15px; }
+    .intersection-panel { position: absolute; z-index: 1; top: 43px; right: 12px; width: min(320px, 42%); max-height: 48%; overflow: auto; padding: 11px; border: 1px solid var(--line); border-radius: 9px; background: var(--panel); box-shadow: 0 8px 26px #0003; }
+    .intersection-panel[hidden] { display: none; }
+    .intersection-heading { display: flex; justify-content: space-between; align-items: center; margin-bottom: 7px; color: var(--text); font-size: 11px; font-weight: 600; }
+    .intersection-close { border: 0; background: transparent; color: var(--muted); font-size: 17px; line-height: 1; cursor: pointer; }
+    .intersection-list { display: grid; gap: 5px; }
+    .intersection-item { display: flex; align-items: baseline; gap: 7px; padding: 6px 7px; border-radius: 6px; background: var(--surface); color: var(--text-soft); font-size: 10px; }
+    .intersection-index { min-width: 10px; color: var(--muted); font-size: 9px; font-weight: 650; }
+    .intersection-pair { color: var(--text); font-weight: 600; white-space: nowrap; }
+    .intersection-coordinate { margin-left: auto; color: var(--muted-strong); font-family: "SFMono-Regular", Consolas, monospace; white-space: nowrap; }
+    .intersection-empty { padding: 4px 1px; color: var(--muted); font-size: 10px; line-height: 1.5; }
+    .intersection-footnote { margin-top: 7px; color: var(--muted); font-size: 9px; }
+    .intersection-dot { width: 7px; height: 7px; flex: 0 0 auto; border-radius: 50%; }
+    .zoom-level { padding: 0 3px; min-width: 39px; color: var(--muted); font-size: 10px; text-align: center; font-variant-numeric: tabular-nums; }
+    .chart-shell { position: relative; flex: 1 1 0; min-height: 330px; overflow: hidden; border: 1px solid var(--line); border-radius: 12px; background: var(--canvas); }
+    #graph { display: block; width: 100%; height: 100%; touch-action: none; cursor: crosshair; }
+    .chart-badge { position: absolute; top: 13px; left: 14px; padding: 6px 8px; border: 1px solid var(--line); border-radius: 6px; background: var(--surface); color: var(--muted-strong); font: 10px "SFMono-Regular", Consolas, monospace; pointer-events: none; }
+    .chart-hint { position: absolute; right: 13px; top: 13px; color: var(--muted); font-size: 10px; pointer-events: none; }
+    .calculus-panel { display: grid; grid-template-columns: 1fr 1fr 1.1fr; gap: 10px; margin-top: 12px; flex: 0 0 auto; }
+    .calc-card { min-width: 0; min-height: 96px; padding: 12px 14px; border: 1px solid var(--line); background: var(--surface); border-radius: 10px; }
+    .calc-heading { display: flex; align-items: center; gap: 7px; margin-bottom: 10px; color: var(--muted); font-size: 10px; }
+    .calc-icon { display: grid; place-items: center; min-width: 19px; height: 19px; padding: 0 4px; border-radius: 5px; background: var(--surface-strong); color: var(--blue); font-size: 10px; font-family: Georgia, serif; white-space: nowrap; }
+    .calc-value { overflow: hidden; color: var(--text); font-family: "SFMono-Regular", Consolas, monospace; font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+    .calc-detail { margin-top: 6px; overflow: hidden; color: var(--muted); font-size: 10px; text-overflow: ellipsis; white-space: nowrap; }
+    .calc-card.accent .calc-icon { color: var(--green); }
+    .calc-card.point-card .calc-icon { color: var(--purple); }
+    .footnote { margin: 10px 2px 0; color: var(--muted); font-size: 10px; flex: 0 0 auto; }
+    .toast { position: fixed; left: 50%; bottom: 24px; transform: translate(-50%, 12px); padding: 10px 14px; border: 1px solid var(--line); border-radius: 8px; color: var(--text); background: var(--surface-hover); box-shadow: 0 8px 25px #0002; font-size: 11px; opacity: 0; pointer-events: none; transition: .2s ease; z-index: 3; }
+    .toast.visible { opacity: 1; transform: translate(-50%, 0); }
+    .appearance-page { flex: 1; min-height: 0; padding: 40px clamp(20px, 6vw, 88px); background: var(--bg); }
+    .appearance-page[hidden] { display: none; }
+    .appearance-content { max-width: 900px; margin: 0 auto; }
+    .appearance-page h1 { margin: 9px 0 8px; font-size: 28px; font-weight: 580; letter-spacing: -.8px; }
+    .appearance-description { max-width: 560px; margin: 0; color: var(--muted); font-size: 13px; line-height: 1.65; }
+    .theme-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 15px; margin-top: 30px; }
+    .theme-option { padding: 11px; border: 1px solid var(--line); border-radius: 12px; background: var(--panel); color: var(--text); text-align: left; cursor: pointer; transition: border-color .15s, transform .15s; }
+    .theme-option:hover { transform: translateY(-2px); border-color: var(--blue); }
+    .theme-option[aria-pressed="true"] { border-color: var(--blue); box-shadow: 0 0 0 1px var(--blue); }
+    .theme-preview { height: 124px; padding: 13px; display: grid; grid-template-columns: 35px 1fr; gap: 9px; border-radius: 8px; overflow: hidden; }
+    .theme-preview.dark-preview { background: #101116; }
+    .theme-preview.light-preview { background: #f3f5f9; }
+    .theme-preview.ocean-preview { background: #0d1620; }
+    .preview-sidebar { border-radius: 5px; background: #252831; }
+    .light-preview .preview-sidebar { background: #ffffff; }
+    .ocean-preview .preview-sidebar { background: #152430; }
+    .preview-graph { position: relative; border-radius: 5px; background-image: linear-gradient(#ffffff12 1px, transparent 1px), linear-gradient(90deg, #ffffff12 1px, transparent 1px); background-size: 18px 18px; background-color: #121419; }
+    .light-preview .preview-graph { background-image: linear-gradient(#1b294015 1px, transparent 1px), linear-gradient(90deg, #1b294015 1px, transparent 1px); background-color: #fbfcfe; }
+    .ocean-preview .preview-graph { background-image: linear-gradient(#ffffff14 1px, transparent 1px), linear-gradient(90deg, #ffffff14 1px, transparent 1px); background-color: #0c1721; }
+    .preview-curve { position: absolute; inset: 20px 10px; border: 2px solid #70a5ff; border-color: #70a5ff transparent transparent #70a5ff; border-radius: 50%; transform: rotate(30deg); }
+    .light-preview .preview-curve { border-top-color: #3976de; border-left-color: #3976de; }
+    .ocean-preview .preview-curve { border-top-color: #7ab8ff; border-left-color: #7ab8ff; }
+    .theme-meta { display: flex; justify-content: space-between; align-items: center; padding: 12px 2px 2px; }
+    .theme-name { font-size: 12px; font-weight: 600; }
+    .theme-description-small { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .theme-check { color: var(--blue); font-size: 15px; }
+    .theme-help { margin-top: 20px; color: var(--muted); font-size: 11px; }
+    @media (min-width: 1500px) { .layout { grid-template-columns: 355px minmax(0,1fr); } .main { padding: 23px 28px 20px; } .chart-shell { min-height: 430px; } }
+    @media (max-width: 850px) {
+      .layout { grid-template-columns: 275px minmax(0,1fr); }
+      .main { padding: 16px 14px; }
+      .calculus-panel { grid-template-columns: 1fr 1fr; }
+      .point-card { grid-column: 1 / -1; min-height: 77px; }
+      .chart-shell { min-height: 300px; }
+    }
+    @media (max-width: 620px) {
+      .topbar { height: 58px; padding: 0 13px; }
+      .brand-caption { display: none; }
+      .top-actions { gap: 4px; }
+      .page-button { width: 30px; justify-content: center; padding: 0; }
+      .page-button span { display: none; }
+      .page-button svg { width: 13px; height: 13px; }
+      .mode-button { padding: 7px 9px; }
+      .intersection-button { width: 32px; justify-content: center; padding: 0; }
+      .intersection-button span { display: none; }
+      .intersection-panel { width: min(320px, calc(100% - 14px)); right: 7px; }
+      .layout { display: flex; flex-direction: column; }
+      .sidebar { order: 2; border-right: 0; border-top: 1px solid var(--line); }
+      .main { order: 1; padding: 14px 12px 15px; }
+      .chart-shell { min-height: 48vh; flex: 0 0 48vh; }
+      .sidebar-heading { padding: 17px 15px 12px; }
+      .equation-list { padding: 0 11px 10px; }
+      .sidebar-bottom { padding: 13px 15px 15px; }
+      .chart-hint { display: none; }
+      .footnote { line-height: 1.5; }
+      .appearance-page { padding: 26px 15px; }
+      .theme-grid { grid-template-columns: 1fr; gap: 10px; margin-top: 20px; }
+      .theme-preview { height: 90px; }
+    }
+    @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; } }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4 17.5c4.2 0 4.2-11 8.3-11s4.1 11 7.7 11" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+        </div>
+        Graphico <span class="brand-caption">Graphing calculator</span>
+      </div>
+      <div class="top-actions">
+        <nav class="page-switch" aria-label="App pages">
+          <button class="page-button active" id="graph-page-button" type="button" aria-label="Graph page" aria-current="page" title="Graph">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M4 4h6v6H4zM14 4h6v6h-6zM4 14h6v6H4zM14 14h6v6h-6z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></svg>
+            <span>Graph</span>
+          </button>
+          <button class="page-button" id="appearance-page-button" type="button" aria-label="Appearance settings" title="Appearance">
+            <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><path d="M12 3.8a8.2 8.2 0 1 0 0 16.4h1.1a2.1 2.1 0 0 0 1.3-3.7 1.4 1.4 0 0 1 .9-2.5h1.4A4.9 4.9 0 0 0 21.6 9c-.8-3.1-4.7-5.2-9.6-5.2Z" stroke="currentColor" stroke-width="1.5"/><circle cx="7.7" cy="10" r="1" fill="currentColor"/><circle cx="10.2" cy="6.9" r="1" fill="currentColor"/><circle cx="14.1" cy="6.8" r="1" fill="currentColor"/></svg>
+            <span>Theme</span>
+          </button>
+        </nav>
+        <div class="mode-switch" id="mode-switch" role="group" aria-label="Coordinate system">
+          <button class="mode-button active" id="cartesian-mode" type="button" aria-pressed="true">Cartesian</button>
+          <button class="mode-button" id="polar-mode" type="button" aria-pressed="false">Polar</button>
+        </div>
+        <button class="top-icon" id="reset-view" type="button" aria-label="Reset view" title="Reset view">
+          <svg viewBox="0 0 24 24" fill="none"><path d="M4.6 9a7.8 7.8 0 1 1-.2 5.2M4.6 9V4.8M4.6 9h4.2" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/></svg>
+        </button>
+      </div>
+    </header>
+    <div class="layout" id="graph-page">
+      <aside class="sidebar">
+        <div class="sidebar-heading">
+          <div><div class="eyebrow">Workspace</div><h1>Expressions</h1></div>
+          <button class="add-button" id="add-top" type="button">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            Add
+          </button>
+        </div>
+        <div class="equation-list" id="equation-list"></div>
+        <button class="add-equation" id="add-bottom" type="button">＋ Add another expression</button>
+        <div class="sidebar-bottom">
+          <div class="convert-note">
+            <svg viewBox="0 0 24 24" fill="none"><path d="M5 8h13l-3-3m4 11H6l3 3" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/><path d="M18 8a6 6 0 0 1 1 8M6 16a6 6 0 0 1-1-8" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg>
+            <span><strong>Switch coordinates</strong> to rewrite x as θ (or θ as x). This changes the coordinate interpretation; it does not preserve the same geometric curve.</span>
+          </div>
+          <div class="examples">
+            <div class="examples-title">Try an example</div>
+            <div class="example-chips" id="examples"></div>
+          </div>
+        </div>
+      </aside>
+      <main class="main">
+        <div class="graph-heading">
+          <div><h2 id="graph-title">Cartesian plane</h2><div class="graph-subtitle" id="graph-subtitle">Drag across a curve to explore its tangent and signed area.</div></div>
+          <div class="graph-tools">
+            <button class="intersection-button" id="find-intersections" type="button" aria-pressed="false" title="Find intersections">
+              <svg viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="9" cy="9" r="5.2" stroke="currentColor" stroke-width="1.6"/><circle cx="15" cy="15" r="5.2" stroke="currentColor" stroke-width="1.6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/></svg>
+              <span>Intersections</span>
+            </button>
+            <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out" title="Zoom out">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+            <span class="zoom-level" id="zoom-level">1.0×</span>
+            <button class="icon-button" id="zoom-in" type="button" aria-label="Zoom in" title="Zoom in">
+              <svg viewBox="0 0 24 24" fill="none"><path d="M12 5v14M5 12h14" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+            </button>
+          </div>
+        </div>
+        <div class="chart-shell" id="chart-shell">
+          <canvas id="graph" aria-label="Interactive function graph"></canvas>
+          <div class="chart-badge" id="coordinate-badge">x: 0.00&nbsp;&nbsp; y: 0.00</div>
+          <div class="chart-hint">Drag to inspect · Scroll to zoom · Drag empty space to pan</div>
+          <section class="intersection-panel" id="intersection-panel" aria-label="Intersection results" hidden>
+            <div class="intersection-heading"><span id="intersection-title">Intersection points</span><button class="intersection-close" id="close-intersections" type="button" aria-label="Close intersection results">×</button></div>
+            <div class="intersection-list" id="intersection-list"></div>
+            <div class="intersection-footnote">Visible expressions only · approximate coordinates</div>
+          </section>
+        </div>
+        <section class="calculus-panel" aria-label="Calculus at cursor">
+          <div class="calc-card">
+            <div class="calc-heading"><span class="calc-icon" id="slope-icon">dy/dx</span><span id="slope-label">Tangent slope</span></div>
+            <div class="calc-value" id="slope-value">Move over a curve</div>
+            <div class="calc-detail" id="slope-detail">The derivative at your cursor</div>
+          </div>
+          <div class="calc-card accent">
+            <div class="calc-heading"><span class="calc-icon">∫</span><span id="area-label">Signed area</span></div>
+            <div class="calc-value" id="area-value">Drag across a curve</div>
+            <div class="calc-detail" id="area-detail">Area from the drag start to cursor</div>
+          </div>
+          <div class="calc-card point-card">
+            <div class="calc-heading"><span class="calc-icon">●</span><span>Point on curve</span></div>
+            <div class="calc-value" id="point-value">—</div>
+            <div class="calc-detail" id="point-detail">Select a curve to inspect its coordinates</div>
+          </div>
+        </section>
+        <div class="footnote" id="footnote">Functions: sin, cos, tan, sqrt, abs, ln, log, exp. Enter a function of x or an implicit equation such as x^2 + y^2 = 1.</div>
+      </main>
+    </div>
+    <main class="appearance-page" id="appearance-page" hidden>
+      <div class="appearance-content">
+        <div class="eyebrow">Personalize Graphico</div>
+        <h1>Appearance</h1>
+        <p class="appearance-description">Choose a canvas and workspace theme. Your graphs and controls will update together.</p>
+        <div class="theme-grid" role="group" aria-label="Choose a theme">
+          <button class="theme-option" type="button" data-theme-option="dark" aria-pressed="true">
+            <div class="theme-preview dark-preview"><div class="preview-sidebar"></div><div class="preview-graph"><span class="preview-curve"></span></div></div>
+            <div class="theme-meta"><div><div class="theme-name">Dark</div><div class="theme-description-small">Easy on the eyes</div></div><span class="theme-check" aria-hidden="true">✓</span></div>
+          </button>
+          <button class="theme-option" type="button" data-theme-option="light" aria-pressed="false">
+            <div class="theme-preview light-preview"><div class="preview-sidebar"></div><div class="preview-graph"><span class="preview-curve"></span></div></div>
+            <div class="theme-meta"><div><div class="theme-name">Light</div><div class="theme-description-small">Bright and clean</div></div><span class="theme-check" aria-hidden="true" hidden>✓</span></div>
+          </button>
+          <button class="theme-option" type="button" data-theme-option="ocean" aria-pressed="false">
+            <div class="theme-preview ocean-preview"><div class="preview-sidebar"></div><div class="preview-graph"><span class="preview-curve"></span></div></div>
+            <div class="theme-meta"><div><div class="theme-name">Ocean</div><div class="theme-description-small">Deep blue workspace</div></div><span class="theme-check" aria-hidden="true" hidden>✓</span></div>
+          </button>
+        </div>
+        <p class="theme-help">Themes apply immediately while you work. Choose Graph to return to your expressions.</p>
+      </div>
+    </main>
+  </div>
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script>
+    (() => {
+      "use strict";
+      const COLORS = ["#70a5ff", "#ffae6a", "#b19aff", "#67d7b1", "#ff7fa4", "#f0d26c"];
+      const state = {
+        mode: "cartesian",
+        curves: [
+          { id: 1, expression: "", color: COLORS[0], visible: true, error: "" }
+        ],
+        selectedId: 1,
+        nextId: 2,
+        zoom: 1,
+        panX: 0,
+        panY: 0,
+        pointer: null,
+        drag: null,
+        areaSelection: null,
+        activeDrag: false,
+        intersectionsVisible: false,
+        intersections: [],
+        view: null,
+        width: 0,
+        height: 0,
+        dpr: 1
+      };
+      const $ = (id) => document.getElementById(id);
+      const canvas = $("graph");
+      const ctx = canvas.getContext("2d");
+      let renderQueued = false;
+      let toastTimer;
+      let intersectionTimer;
+
+      function parseExpression(source, variable) {
+        const variables = Array.isArray(variable) ? variable : [variable];
+        const tokens = [];
+        let index = 0;
+        const tokenPattern = /\s*(?:(\d+(?:\.\d*)?|\.\d+)(?:([eE][+-]?\d+))?|([A-Za-z_][A-Za-z_0-9]*)|(.))/y;
+        while (index < source.length) {
+          if (!source.slice(index).trim()) break;
+          tokenPattern.lastIndex = index;
+          const match = tokenPattern.exec(source);
+          if (!match) throw new Error("Unrecognized character");
+          index = tokenPattern.lastIndex;
+          if (match[1]) tokens.push({ type: "number", value: Number(match[1] + (match[2] || "")) });
+          else if (match[3]) tokens.push({ type: "name", value: match[3].toLowerCase() });
+          else if ("+-*/^(),".includes(match[4])) tokens.push({ type: match[4], value: match[4] });
+          else throw new Error(`Unexpected character "${match[4]}"`);
+        }
+        let cursor = 0;
+        const current = () => tokens[cursor];
+        const consume = (type) => {
+          if (current()?.type !== type) throw new Error(`Expected "${type}"`);
+          return tokens[cursor++];
+        };
+        const functions = {
+          sin: Math.sin, cos: Math.cos, tan: Math.tan,
+          asin: Math.asin, acos: Math.acos, atan: Math.atan,
+          sqrt: Math.sqrt, abs: Math.abs, ln: Math.log, log: (x) => Math.log10(x),
+          exp: Math.exp, floor: Math.floor, ceil: Math.ceil,
+          min: Math.min, max: Math.max
+        };
+        function expression() {
+          let left = term();
+          while (current()?.type === "+" || current()?.type === "-") {
+            const op = tokens[cursor++].type;
+            const right = term();
+            const previous = left;
+            left = (vars) => op === "+" ? previous(vars) + right(vars) : previous(vars) - right(vars);
+          }
+          return left;
+        }
+        function term() {
+          let left = unary();
+          while (current()?.type === "*" || current()?.type === "/") {
+            const op = tokens[cursor++].type;
+            const right = unary();
+            const previous = left;
+            left = (vars) => op === "*" ? previous(vars) * right(vars) : previous(vars) / right(vars);
+          }
+          return left;
+        }
+        function unary() {
+          if (current()?.type === "+") { cursor++; return unary(); }
+          if (current()?.type === "-") { cursor++; const value = unary(); return (vars) => -value(vars); }
+          return power();
+        }
+        function power() {
+          let left = primary();
+          if (current()?.type === "^") {
+            cursor++;
+            const right = unary();
+            const previous = left;
+            left = (vars) => Math.pow(previous(vars), right(vars));
+          }
+          return left;
+        }
+        function primary() {
+          const token = current();
+          if (!token) throw new Error("Expression is incomplete");
+          if (token.type === "number") { cursor++; return () => token.value; }
+          if (token.type === "(") {
+            cursor++;
+            const inner = expression();
+            consume(")");
+            return inner;
+          }
+          if (token.type === "name") {
+            cursor++;
+            if (current()?.type === "(") {
+              const fn = functions[token.value];
+              if (!fn) throw new Error(`Unknown function "${token.value}"`);
+              cursor++;
+              const args = [expression()];
+              while (current()?.type === ",") { cursor++; args.push(expression()); }
+              consume(")");
+              return (vars) => fn(...args.map((arg) => arg(vars)));
+            }
+            if (variables.includes(token.value)) return (vars) => vars[token.value];
+            if (token.value === "pi") return () => Math.PI;
+            if (token.value === "e") return () => Math.E;
+            throw new Error(`Unknown variable "${token.value}"`);
+          }
+          throw new Error("Expected a number, variable, or function");
+        }
+        const fn = expression();
+        if (cursor < tokens.length) throw new Error(`Unexpected "${tokens[cursor].value}"`);
+        return (value) => {
+          const variablesForEvaluation = typeof value === "number" ? { [variables[0]]: value } : value;
+          const result = fn(variablesForEvaluation);
+          return Number.isFinite(result) ? result : NaN;
+        };
+      }
+
+      function compiled(curve) {
+        curve.relation = null;
+        if (!curve.expression.trim()) {
+          curve.error = "";
+          return null;
+        }
+        try {
+          const equality = curve.expression.split("=");
+          if (equality.length > 1) {
+            if (equality.length !== 2) throw new Error("Use one equals sign in an implicit equation");
+            const leftSide = equality[0].trim().toLowerCase();
+            const rightSide = equality[1].trim();
+            if (state.mode === "cartesian" && leftSide === "y" && !/\by\b/i.test(rightSide)) {
+              curve.error = "";
+              return parseExpression(rightSide, "x");
+            }
+            if (state.mode === "polar" && leftSide === "r" && !/\br\b/i.test(rightSide)) {
+              curve.error = "";
+              return parseExpression(rightSide, "theta");
+            }
+            curve.relation = {
+              left: parseExpression(equality[0], ["x", "y"]),
+              right: parseExpression(rightSide, ["x", "y"])
+            };
+            curve.error = "";
+            return null;
+          }
+          const fn = parseExpression(curve.expression, state.mode === "cartesian" ? "x" : "theta");
+          curve.error = "";
+          return fn;
+        } catch (error) {
+          curve.error = error.message;
+          return null;
+        }
+      }
+
+      function niceStep(span) {
+        const rough = span / 9;
+        const power = Math.pow(10, Math.floor(Math.log10(rough)));
+        const fraction = rough / power;
+        return (fraction < 1.5 ? 1 : fraction < 3.5 ? 2 : fraction < 7.5 ? 5 : 10) * power;
+      }
+
+      function geometry() {
+        const w = state.width;
+        const h = state.height;
+        const cx = w / 2 + state.panX;
+        const cy = h / 2 + state.panY;
+        const pixelsPerUnit = Math.min(w, h) / (20 / state.zoom);
+        state.view = { cx, cy, scale: pixelsPerUnit, radius: Math.min(w, h) * .44, maxRadius: Math.min(w, h) * .44 / pixelsPerUnit };
+      }
+
+      function toScreen(x, y) {
+        const { cx, cy, scale } = state.view;
+        return { x: cx + x * scale, y: cy - y * scale };
+      }
+
+      function toWorld(px, py) {
+        const { cx, cy, scale } = state.view;
+        return { x: (px - cx) / scale, y: (cy - py) / scale };
+      }
+
+      function drawGrid() {
+        const { width: w, height: h, mode } = state;
+        const { cx, cy, scale } = state.view;
+        ctx.save();
+        ctx.lineWidth = 1;
+        const gridColor = themeColor("--grid");
+        const axisColor = themeColor("--grid-axis");
+        const labelColor = themeColor("--grid-label");
+        const originColor = themeColor("--grid-origin");
+        if (mode === "cartesian") {
+          const minX = (0 - cx) / scale;
+          const maxX = (w - cx) / scale;
+          const minY = (cy - h) / scale;
+          const maxY = cy / scale;
+          const step = niceStep(Math.max(maxX - minX, maxY - minY));
+          ctx.strokeStyle = gridColor;
+          ctx.fillStyle = labelColor;
+          ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+          for (let x = Math.ceil(minX / step) * step; x <= maxX; x += step) {
+            const px = cx + x * scale;
+            ctx.beginPath(); ctx.moveTo(px, 0); ctx.lineTo(px, h);
+            ctx.strokeStyle = Math.abs(x) < step / 100 ? axisColor : gridColor;
+            ctx.stroke();
+            if (Math.abs(x) > step / 100) ctx.fillText(formatAxis(x), px + 4, clamp(cy + 13, 13, h - 5));
+          }
+          for (let y = Math.ceil(minY / step) * step; y <= maxY; y += step) {
+            const py = cy - y * scale;
+            ctx.beginPath(); ctx.moveTo(0, py); ctx.lineTo(w, py);
+            ctx.strokeStyle = Math.abs(y) < step / 100 ? axisColor : gridColor;
+            ctx.stroke();
+            if (Math.abs(y) > step / 100) ctx.fillText(formatAxis(y), clamp(cx + 6, 4, w - 35), py - 4);
+          }
+          ctx.fillStyle = originColor;
+          ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, Math.PI * 2); ctx.fill();
+        } else {
+          const { radius, maxRadius } = state.view;
+          const step = niceStep(maxRadius);
+          ctx.strokeStyle = gridColor;
+          ctx.fillStyle = labelColor;
+          ctx.font = "10px -apple-system, BlinkMacSystemFont, sans-serif";
+          for (let r = step; r < maxRadius; r += step) {
+            ctx.beginPath(); ctx.arc(cx, cy, r * scale, 0, Math.PI * 2); ctx.stroke();
+            ctx.fillText(formatAxis(r), cx + r * scale + 4, cy - 4);
+          }
+          for (let i = 0; i < 12; i++) {
+            const angle = i * Math.PI / 6;
+            const ex = cx + radius * Math.cos(angle);
+            const ey = cy - radius * Math.sin(angle);
+            ctx.beginPath(); ctx.moveTo(cx, cy); ctx.lineTo(ex, ey);
+            ctx.strokeStyle = i % 3 === 0 ? axisColor : gridColor;
+            ctx.stroke();
+            const labelRadius = radius + 12;
+            const label = i === 0 ? "0" : i === 6 ? "π" : `${i}π/6`;
+            ctx.fillStyle = labelColor;
+            ctx.fillText(label, cx + labelRadius * Math.cos(angle) - 8, cy - labelRadius * Math.sin(angle) + 3);
+          }
+          ctx.fillStyle = originColor;
+          ctx.beginPath(); ctx.arc(cx, cy, 2.6, 0, Math.PI * 2); ctx.fill();
+        }
+        ctx.restore();
+      }
+
+      function formatAxis(value) {
+        if (Math.abs(value) < 1e-8) return "0";
+        return Number(value.toPrecision(3)).toString();
+      }
+
+      function themeColor(name) {
+        return getComputedStyle(document.documentElement).getPropertyValue(name).trim();
+      }
+
+      function clamp(value, min, max) { return Math.min(max, Math.max(min, value)); }
+
+      function curvePoint(curve, variable) {
+        if (curve.relation) return projectRelation(curve, variable);
+        const fn = curve.fn;
+        if (!fn) return null;
+        if (state.mode === "cartesian") {
+          const y = fn(variable);
+          return Number.isFinite(y) ? { x: variable, y, value: y } : null;
+        }
+        const r = fn(variable);
+        if (!Number.isFinite(r)) return null;
+        return { x: r * Math.cos(variable), y: r * Math.sin(variable), value: r, variable };
+      }
+
+      function relationValue(relation, x, y) {
+        const left = relation.left({ x, y });
+        const right = relation.right({ x, y });
+        return Number.isFinite(left) && Number.isFinite(right) ? left - right : NaN;
+      }
+
+      function relationGradient(relation, x, y) {
+        const hx = 0.0001 * Math.max(1, Math.abs(x));
+        const hy = 0.0001 * Math.max(1, Math.abs(y));
+        const dx = (relationValue(relation, x + hx, y) - relationValue(relation, x - hx, y)) / (2 * hx);
+        const dy = (relationValue(relation, x, y + hy) - relationValue(relation, x, y - hy)) / (2 * hy);
+        return Number.isFinite(dx) && Number.isFinite(dy) ? { x: dx, y: dy } : null;
+      }
+
+      function projectRelation(curve, position) {
+        if (!curve.relation || !position || !Number.isFinite(position.x) || !Number.isFinite(position.y)) return null;
+        let x = position.x;
+        let y = position.y;
+        for (let i = 0; i < 16; i++) {
+          const value = relationValue(curve.relation, x, y);
+          if (!Number.isFinite(value)) return null;
+          if (Math.abs(value) < 1e-8) return { x, y };
+          const gradient = relationGradient(curve.relation, x, y);
+          if (!gradient) return null;
+          const magnitudeSquared = gradient.x * gradient.x + gradient.y * gradient.y;
+          if (magnitudeSquared < 1e-12) return null;
+          const correction = value / magnitudeSquared;
+          const stepX = clamp(gradient.x * correction, -2, 2);
+          const stepY = clamp(gradient.y * correction, -2, 2);
+          x -= stepX;
+          y -= stepY;
+        }
+        return Math.abs(relationValue(curve.relation, x, y)) < 1e-6 ? { x, y } : null;
+      }
+
+      function drawRelation(curve) {
+        curve.graphSegments = [];
+        if (!curve.relation) return;
+        const cellSize = 5;
+        const columns = Math.ceil(state.width / cellSize);
+        const rows = Math.ceil(state.height / cellSize);
+        const stepX = state.width / columns;
+        const stepY = state.height / rows;
+        const stride = columns + 1;
+        const values = new Float64Array((columns + 1) * (rows + 1));
+        for (let row = 0; row <= rows; row++) {
+          const screenY = row * stepY;
+          const y = toWorld(0, screenY).y;
+          for (let column = 0; column <= columns; column++) {
+            const screenX = column * stepX;
+            const x = toWorld(screenX, 0).x;
+            values[row * stride + column] = relationValue(curve.relation, x, y);
+          }
+        }
+
+        const corners = [
+          [0, 0], [1, 0], [1, 1], [0, 1]
+        ];
+        const edges = [[0, 1], [1, 2], [2, 3], [3, 0]];
+        ctx.save();
+        ctx.strokeStyle = curve.color;
+        ctx.lineWidth = curve.id === state.selectedId ? 2.3 : 1.9;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.shadowColor = curve.color;
+        ctx.shadowBlur = curve.id === state.selectedId ? 7 : 3;
+        ctx.beginPath();
+        for (let row = 0; row < rows; row++) {
+          for (let column = 0; column < columns; column++) {
+            const indexes = [
+              row * stride + column,
+              row * stride + column + 1,
+              (row + 1) * stride + column + 1,
+              (row + 1) * stride + column
+            ];
+            const valuesAtCorners = indexes.map((index) => values[index]);
+            if (valuesAtCorners.some((value) => !Number.isFinite(value))) continue;
+            const intersections = [];
+            for (let edge = 0; edge < edges.length; edge++) {
+              const [from, to] = edges[edge];
+              const first = valuesAtCorners[from];
+              const second = valuesAtCorners[to];
+              if ((first < 0) === (second < 0)) continue;
+              const fraction = first / (first - second);
+              const [fromX, fromY] = corners[from];
+              const [toX, toY] = corners[to];
+              const point = {
+                x: (column + fromX + (toX - fromX) * fraction) * stepX,
+                y: (row + fromY + (toY - fromY) * fraction) * stepY
+              };
+              if (!intersections.some((other) => Math.hypot(other.x - point.x, other.y - point.y) < .1)) intersections.push(point);
+            }
+            const segment = (first, second) => {
+              if (!intersections[first] || !intersections[second]) return;
+              const a = intersections[first];
+              const b = intersections[second];
+              ctx.moveTo(a.x, a.y);
+              ctx.lineTo(b.x, b.y);
+              curve.graphSegments.push({ a, b });
+            };
+            if (intersections.length === 2) {
+              segment(0, 1);
+            } else if (intersections.length === 4) {
+              const centerNegative = valuesAtCorners.reduce((sum, value) => sum + value, 0) < 0;
+              if (centerNegative === (valuesAtCorners[0] < 0)) {
+                segment(0, 1); segment(2, 3);
+              } else {
+                segment(0, 3); segment(1, 2);
+              }
+            }
+          }
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawCurve(curve) {
+        curve.graphSegments = [];
+        if (!curve.visible) return;
+        if (curve.relation) {
+          drawRelation(curve);
+          return;
+        }
+        if (!curve.fn) return;
+        const samples = Math.ceil(state.width * 1.5);
+        ctx.save();
+        ctx.strokeStyle = curve.color;
+        ctx.lineWidth = curve.id === state.selectedId ? 2.3 : 1.9;
+        ctx.lineJoin = "round";
+        ctx.lineCap = "round";
+        ctx.shadowColor = curve.color;
+        ctx.shadowBlur = curve.id === state.selectedId ? 7 : 3;
+        ctx.beginPath();
+        let drawing = false;
+        let prev = null;
+        for (let i = 0; i <= samples; i++) {
+          let t, point;
+          if (state.mode === "cartesian") {
+            t = ((i / samples) * state.width - state.view.cx) / state.view.scale;
+            point = curvePoint(curve, t);
+          } else {
+            t = -Math.PI * 4 + (i / samples) * Math.PI * 8;
+            point = curvePoint(curve, t);
+          }
+          if (!point) { drawing = false; prev = null; continue; }
+          const screen = toScreen(point.x, point.y);
+          if (screen.x < -5 || screen.x > state.width + 5 || screen.y < -5 || screen.y > state.height + 5) {
+            if (state.mode === "polar" && Math.hypot(point.x, point.y) < 1000) {
+              if (prev && Math.hypot(screen.x - prev.x, screen.y - prev.y) < 30) {
+                if (!drawing) { ctx.moveTo(prev.x, prev.y); drawing = true; }
+                ctx.lineTo(screen.x, screen.y);
+                curve.graphSegments.push({ a: prev, b: screen });
+              } else drawing = false;
+              prev = screen;
+            } else { drawing = false; prev = null; }
+            continue;
+          }
+          if (!drawing || (prev && Math.hypot(screen.x - prev.x, screen.y - prev.y) > 35)) {
+            ctx.moveTo(screen.x, screen.y);
+            drawing = true;
+          } else {
+            ctx.lineTo(screen.x, screen.y);
+            curve.graphSegments.push({ a: prev, b: screen });
+          }
+          prev = screen;
+        }
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function intersectSegments(first, second) {
+        const rx = first.b.x - first.a.x;
+        const ry = first.b.y - first.a.y;
+        const sx = second.b.x - second.a.x;
+        const sy = second.b.y - second.a.y;
+        const denominator = rx * sy - ry * sx;
+        if (Math.abs(denominator) < 1e-8) return null;
+        const qpx = second.a.x - first.a.x;
+        const qpy = second.a.y - first.a.y;
+        const t = (qpx * sy - qpy * sx) / denominator;
+        const u = (qpx * ry - qpy * rx) / denominator;
+        if (t < -1e-6 || t > 1 + 1e-6 || u < -1e-6 || u > 1 + 1e-6) return null;
+        return { x: first.a.x + t * rx, y: first.a.y + t * ry };
+      }
+
+      function segmentBuckets(curve, size) {
+        const buckets = new Map();
+        const maxColumn = Math.ceil(state.width / size);
+        const maxRow = Math.ceil(state.height / size);
+        curve.graphSegments.forEach((segment, index) => {
+          const left = Math.max(0, Math.floor(Math.min(segment.a.x, segment.b.x) / size));
+          const right = Math.min(maxColumn, Math.floor(Math.max(segment.a.x, segment.b.x) / size));
+          const top = Math.max(0, Math.floor(Math.min(segment.a.y, segment.b.y) / size));
+          const bottom = Math.min(maxRow, Math.floor(Math.max(segment.a.y, segment.b.y) / size));
+          if (left > maxColumn || right < 0 || top > maxRow || bottom < 0) return;
+          for (let row = top; row <= bottom; row++) {
+            for (let column = left; column <= right; column++) {
+              const key = `${column}:${row}`;
+              if (!buckets.has(key)) buckets.set(key, []);
+              buckets.get(key).push(index);
+            }
+          }
+        });
+        return buckets;
+      }
+
+      function curveResidual(curve, x, y) {
+        if (curve.relation) return relationValue(curve.relation, x, y);
+        if (state.mode !== "cartesian" || !curve.fn) return NaN;
+        const value = curve.fn(x);
+        return Number.isFinite(value) ? y - value : NaN;
+      }
+
+      function refineCartesianIntersection(first, second, point) {
+        if (state.mode !== "cartesian") return point;
+        let { x, y } = point;
+        for (let iteration = 0; iteration < 12; iteration++) {
+          const firstValue = curveResidual(first, x, y);
+          const secondValue = curveResidual(second, x, y);
+          if (!Number.isFinite(firstValue) || !Number.isFinite(secondValue)) break;
+          if (Math.abs(firstValue) + Math.abs(secondValue) < 1e-9) break;
+          const hx = 1e-5 * Math.max(1, Math.abs(x));
+          const hy = 1e-5 * Math.max(1, Math.abs(y));
+          const firstX = (curveResidual(first, x + hx, y) - curveResidual(first, x - hx, y)) / (2 * hx);
+          const firstY = (curveResidual(first, x, y + hy) - curveResidual(first, x, y - hy)) / (2 * hy);
+          const secondX = (curveResidual(second, x + hx, y) - curveResidual(second, x - hx, y)) / (2 * hx);
+          const secondY = (curveResidual(second, x, y + hy) - curveResidual(second, x, y - hy)) / (2 * hy);
+          const determinant = firstX * secondY - firstY * secondX;
+          if (![firstX, firstY, secondX, secondY, determinant].every(Number.isFinite) || Math.abs(determinant) < 1e-10) break;
+          const deltaX = clamp((-firstValue * secondY + firstY * secondValue) / determinant, -1, 1);
+          const deltaY = clamp((-secondValue * firstX + firstValue * secondX) / determinant, -1, 1);
+          x += deltaX;
+          y += deltaY;
+        }
+        return { x, y };
+      }
+
+      function calculateIntersections() {
+        const curves = state.curves.filter((curve) => curve.visible && (curve.fn || curve.relation));
+        const buckets = new Map(curves.map((curve) => [curve.id, segmentBuckets(curve, 20)]));
+        const results = [];
+        for (let firstIndex = 0; firstIndex < curves.length; firstIndex++) {
+          for (let secondIndex = firstIndex + 1; secondIndex < curves.length; secondIndex++) {
+            const first = curves[firstIndex];
+            const second = curves[secondIndex];
+            const firstBuckets = buckets.get(first.id);
+            const secondBuckets = buckets.get(second.id);
+            const checked = new Set();
+            const pairResults = [];
+            for (const [key, firstSegments] of firstBuckets) {
+              const secondSegments = secondBuckets.get(key);
+              if (!secondSegments) continue;
+              for (const firstSegmentIndex of firstSegments) {
+                for (const secondSegmentIndex of secondSegments) {
+                  const segmentKey = `${firstSegmentIndex}:${secondSegmentIndex}`;
+                  if (checked.has(segmentKey)) continue;
+                  checked.add(segmentKey);
+                  const point = intersectSegments(first.graphSegments[firstSegmentIndex], second.graphSegments[secondSegmentIndex]);
+                  if (!point || point.x < 0 || point.x > state.width || point.y < 0 || point.y > state.height) continue;
+                  if (pairResults.some((result) => Math.hypot(result.screen.x - point.x, result.screen.y - point.y) < 6)) continue;
+                  const world = refineCartesianIntersection(first, second, toWorld(point.x, point.y));
+                  const screen = toScreen(world.x, world.y);
+                  if (screen.x < 0 || screen.x > state.width || screen.y < 0 || screen.y > state.height) continue;
+                  if (pairResults.some((result) => Math.hypot(result.screen.x - screen.x, result.screen.y - screen.y) < 6)) continue;
+                  pairResults.push({
+                    screen,
+                    x: world.x,
+                    y: world.y,
+                    firstId: first.id,
+                    secondId: second.id,
+                    firstIndex: state.curves.indexOf(first) + 1,
+                    secondIndex: state.curves.indexOf(second) + 1,
+                    firstColor: first.color,
+                    secondColor: second.color
+                  });
+                }
+              }
+            }
+            pairResults.sort((a, b) => a.x - b.x || a.y - b.y);
+            results.push(...pairResults);
+          }
+        }
+        results.sort((a, b) => a.firstIndex - b.firstIndex || a.secondIndex - b.secondIndex || a.x - b.x);
+        state.intersections = results;
+        updateIntersectionList(curves.length);
+      }
+
+      function updateIntersectionList(curveCount) {
+        const list = $("intersection-list");
+        list.replaceChildren();
+        $("intersection-title").textContent = `Intersection points · ${state.intersections.length}`;
+        if (curveCount < 2) {
+          const message = document.createElement("div");
+          message.className = "intersection-empty";
+          message.textContent = "Add at least two visible, valid expressions to find intersections.";
+          list.append(message);
+          return;
+        }
+        if (!state.intersections.length) {
+          const message = document.createElement("div");
+          message.className = "intersection-empty";
+          message.textContent = "No intersections found in the current graph view.";
+          list.append(message);
+          return;
+        }
+        state.intersections.forEach((intersection, index) => {
+          const item = document.createElement("div");
+          item.className = "intersection-item";
+          const number = document.createElement("span");
+          number.className = "intersection-index";
+          number.textContent = `${index + 1}.`;
+          const dot = document.createElement("span");
+          dot.className = "intersection-dot";
+          dot.style.background = `linear-gradient(135deg, ${intersection.firstColor} 50%, ${intersection.secondColor} 50%)`;
+          const pair = document.createElement("span");
+          pair.className = "intersection-pair";
+          pair.textContent = `Expression ${intersection.firstIndex} ∩ Expression ${intersection.secondIndex}`;
+          const coordinate = document.createElement("span");
+          coordinate.className = "intersection-coordinate";
+          coordinate.textContent = `(${formatAxis(intersection.x)}, ${formatAxis(intersection.y)})`;
+          item.append(number, dot, pair, coordinate);
+          list.append(item);
+        });
+      }
+
+      function drawIntersectionMarkers() {
+        if (!state.intersectionsVisible) return;
+        ctx.save();
+        ctx.font = "600 10px -apple-system, BlinkMacSystemFont, sans-serif";
+        ctx.textBaseline = "middle";
+        for (let index = 0; index < state.intersections.length; index++) {
+          const intersection = state.intersections[index];
+          const point = toScreen(intersection.x, intersection.y);
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, 6, 0, Math.PI * 2);
+          ctx.fillStyle = intersection.firstColor;
+          ctx.fill();
+          ctx.lineWidth = 2;
+          ctx.strokeStyle = themeColor("--point-outline");
+          ctx.stroke();
+          ctx.beginPath();
+          ctx.arc(point.x, point.y, 2.2, 0, Math.PI * 2);
+          ctx.fillStyle = intersection.secondColor;
+          ctx.fill();
+          ctx.fillStyle = themeColor("--text");
+          ctx.fillText(String(index + 1), clamp(point.x + 9, 4, state.width - 18), clamp(point.y - 7, 8, state.height - 8));
+        }
+        ctx.restore();
+      }
+
+      function queueIntersectionUpdate() {
+        if (!state.intersectionsVisible) return;
+        clearTimeout(intersectionTimer);
+        intersectionTimer = setTimeout(() => {
+          if (!state.intersectionsVisible) return;
+          requestAnimationFrame(() => {
+            render();
+            calculateIntersections();
+            scheduleRender();
+          });
+        }, 120);
+      }
+
+      function derivative(fn, x) {
+        const h = 0.0001 * Math.max(1, Math.abs(x));
+        const a = fn(x - h), b = fn(x + h);
+        return Number.isFinite(a) && Number.isFinite(b) ? (b - a) / (2 * h) : NaN;
+      }
+
+      function integrate(fn, start, end, steps = 180) {
+        if (start === end) return 0;
+        const direction = end < start ? -1 : 1;
+        const a = Math.min(start, end);
+        const b = Math.max(start, end);
+        const n = steps % 2 === 0 ? steps : steps + 1;
+        const h = (b - a) / n;
+        let sum = fn(a) + fn(b);
+        for (let i = 1; i < n; i++) sum += (i % 2 ? 4 : 2) * fn(a + i * h);
+        const result = sum * h / 3;
+        return direction * result;
+      }
+
+      function drawArea(curve, start, end) {
+        if (!curve?.fn || start == null || end == null || start === end) return;
+        const n = Math.max(50, Math.ceil(Math.abs(end - start) * state.view.scale / 3));
+        ctx.save();
+        ctx.beginPath();
+        if (state.mode === "cartesian") {
+          const first = curvePoint(curve, start);
+          if (!first) { ctx.restore(); return; }
+          const base = toScreen(start, 0);
+          ctx.moveTo(base.x, base.y);
+          ctx.lineTo(toScreen(first.x, first.y).x, toScreen(first.x, first.y).y);
+          for (let i = 1; i <= n; i++) {
+            const point = curvePoint(curve, start + (end - start) * i / n);
+            if (!point) continue;
+            const screen = toScreen(point.x, point.y);
+            ctx.lineTo(screen.x, screen.y);
+          }
+          const endBase = toScreen(end, 0);
+          ctx.lineTo(endBase.x, endBase.y);
+        } else {
+          ctx.moveTo(state.view.cx, state.view.cy);
+          for (let i = 0; i <= n; i++) {
+            const point = curvePoint(curve, start + (end - start) * i / n);
+            if (!point) continue;
+            const screen = toScreen(point.x, point.y);
+            ctx.lineTo(screen.x, screen.y);
+          }
+          ctx.closePath();
+        }
+        ctx.fillStyle = curve.color + "25";
+        ctx.fill();
+        ctx.strokeStyle = curve.color + "9c";
+        ctx.lineWidth = 1;
+        ctx.stroke();
+        ctx.restore();
+      }
+
+      function drawTangent(curve, variable) {
+        if (!curve || (!curve.fn && !curve.relation)) return null;
+        const point = curvePoint(curve, variable);
+        if (!point) return null;
+        let dx, dy, slope, derivativeValue;
+        if (curve.relation) {
+          const gradient = relationGradient(curve.relation, point.x, point.y);
+          if (!gradient) return null;
+          const magnitude = Math.hypot(gradient.x, gradient.y);
+          if (!magnitude) return null;
+          dx = -gradient.y / magnitude;
+          dy = gradient.x / magnitude;
+          derivativeValue = Math.abs(gradient.y) < 1e-10 ? Infinity : -gradient.x / gradient.y;
+          const length = Math.max(28, state.view.radius * .43);
+          const a = toScreen(point.x - dx * length / state.view.scale, point.y - dy * length / state.view.scale);
+          const b = toScreen(point.x + dx * length / state.view.scale, point.y + dy * length / state.view.scale);
+          ctx.save(); ctx.strokeStyle = themeColor("--tangent"); ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+        } else if (state.mode === "cartesian") {
+          derivativeValue = derivative(curve.fn, variable);
+          if (!Number.isFinite(derivativeValue)) return null;
+          slope = derivativeValue;
+          const half = Math.max(2, (state.width / state.view.scale) * .13);
+          const a = toScreen(variable - half, point.y - slope * half);
+          const b = toScreen(variable + half, point.y + slope * half);
+          dx = b.x - a.x; dy = b.y - a.y;
+          ctx.save(); ctx.strokeStyle = themeColor("--tangent"); ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+        } else {
+          derivativeValue = derivative(curve.fn, variable);
+          if (!Number.isFinite(derivativeValue)) return null;
+          const vx = derivativeValue * Math.cos(variable) - point.value * Math.sin(variable);
+          const vy = derivativeValue * Math.sin(variable) + point.value * Math.cos(variable);
+          const magnitude = Math.hypot(vx, vy) || 1;
+          dx = vx / magnitude; dy = vy / magnitude;
+          const length = Math.max(28, state.view.radius * .43);
+          const a = toScreen(point.x - dx * length / state.view.scale, point.y - dy * length / state.view.scale);
+          const b = toScreen(point.x + dx * length / state.view.scale, point.y + dy * length / state.view.scale);
+          ctx.save(); ctx.strokeStyle = themeColor("--tangent"); ctx.lineWidth = 1.2; ctx.setLineDash([5, 4]);
+          ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke(); ctx.restore();
+        }
+        const screen = toScreen(point.x, point.y);
+        ctx.save();
+        ctx.fillStyle = curve.color; ctx.strokeStyle = themeColor("--point-outline"); ctx.lineWidth = 2;
+        ctx.beginPath(); ctx.arc(screen.x, screen.y, 5, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+        ctx.restore();
+        return { point, derivative: derivativeValue, slope };
+      }
+
+      function render() {
+        renderQueued = false;
+        if (!state.width || !state.height) return;
+        ctx.setTransform(state.dpr, 0, 0, state.dpr, 0, 0);
+        ctx.clearRect(0, 0, state.width, state.height);
+        geometry();
+        drawGrid();
+        const active = state.curves.find((curve) => curve.id === state.selectedId);
+        const areaSelection = state.activeDrag && state.drag
+          ? { id: active?.id, start: state.drag.start, end: state.drag.current }
+          : state.areaSelection;
+        if (active && !active.relation && areaSelection?.id === active.id) drawArea(active, areaSelection.start, areaSelection.end);
+        state.curves.forEach(drawCurve);
+        let calculus = null;
+        if (active && state.pointer) calculus = drawTangent(active, state.pointer.variable);
+        drawIntersectionMarkers();
+        updateReadout(calculus, active);
+      }
+
+      function scheduleRender() {
+        if (renderQueued) return;
+        renderQueued = true;
+        requestAnimationFrame(render);
+      }
+
+      function updateReadout(calculus, active) {
+        if (!state.pointer || !active || (!active.fn && !active.relation)) {
+          $("coordinate-badge").innerHTML = active?.relation || state.mode === "cartesian"
+            ? "x: 0.00&nbsp;&nbsp; y: 0.00"
+            : "r: 0.00&nbsp;&nbsp; θ: 0.00";
+          $("point-value").textContent = "—";
+          $("point-detail").textContent = "Select a curve to inspect its coordinates";
+          $("slope-icon").textContent = active?.relation || state.mode === "cartesian" ? "dy/dx" : "dr/dθ";
+          $("slope-label").textContent = active?.relation || state.mode === "cartesian"
+            ? "Tangent slope  dy/dx"
+            : "Radial derivative  dr/dθ";
+          $("slope-value").textContent = "Move over a curve";
+          $("slope-detail").textContent = "The derivative at your cursor";
+          $("area-label").textContent = active?.relation
+            ? "Area"
+            : state.mode === "cartesian" ? "Signed area  ∫ y dx" : "Swept area  ½∫r² dθ";
+          $("area-value").textContent = active?.relation ? "Not available" : "Drag across a curve";
+          $("area-detail").textContent = active?.relation
+            ? "Area-under-curve integration is for function graphs"
+            : state.mode === "cartesian" ? "Area from the drag start to cursor" : "Swept area from the drag start to cursor";
+          return;
+        }
+        const t = state.pointer.variable;
+        const point = curvePoint(active, t);
+        if (!point) {
+          $("coordinate-badge").innerHTML = state.mode === "cartesian"
+            ? `x: ${formatAxis(t)}&nbsp;&nbsp; y: undefined`
+            : `r: undefined&nbsp;&nbsp; θ: ${formatAxis(t)}`;
+          $("slope-value").textContent = "Undefined here";
+          $("slope-detail").textContent = state.mode === "cartesian" ? `At x = ${formatAxis(t)}` : `At θ = ${formatAxis(t)}`;
+          $("area-value").textContent = "Undefined here";
+          $("area-detail").textContent = "The function is undefined at this point";
+          $("point-value").textContent = "Outside the function domain";
+          $("point-detail").textContent = "";
+          return;
+        }
+        if (active.relation) {
+          $("coordinate-badge").innerHTML = `x: ${formatAxis(point.x)}&nbsp;&nbsp; y: ${formatAxis(point.y)}`;
+          $("point-value").textContent = `(${formatAxis(point.x)}, ${formatAxis(point.y)})`;
+          $("point-detail").textContent = "Point on implicit curve";
+          $("slope-icon").textContent = "dy/dx";
+          $("slope-label").textContent = "Tangent slope  dy/dx";
+          $("slope-value").textContent = calculus
+            ? Number.isFinite(calculus.derivative) ? formatAxis(calculus.derivative) : "Vertical"
+            : "Undefined here";
+          $("slope-detail").textContent = `At (${formatAxis(point.x)}, ${formatAxis(point.y)})`;
+          $("area-label").textContent = "Area";
+          $("area-value").textContent = "Not available";
+          $("area-detail").textContent = "Area-under-curve integration is for function graphs";
+          return;
+        }
+        if (state.mode === "cartesian") {
+          $("coordinate-badge").innerHTML = `x: ${formatAxis(t)}&nbsp;&nbsp; y: ${formatAxis(point.y)}`;
+          $("point-value").textContent = `(${formatAxis(t)}, ${formatAxis(point.y)})`;
+          $("point-detail").textContent = active.expression;
+          $("slope-label").textContent = "Tangent slope  dy/dx";
+          $("slope-value").textContent = calculus ? formatAxis(calculus.derivative) : "Undefined here";
+          $("slope-detail").textContent = `At x = ${formatAxis(t)}`;
+          $("area-label").textContent = "Signed area  ∫ y dx";
+          const selection = state.activeDrag && state.drag
+            ? { start: state.drag.start, end: state.drag.current }
+            : state.areaSelection?.id === active.id ? state.areaSelection : null;
+          if (selection) {
+            const area = integrate(active.fn, selection.start, selection.end);
+            $("area-value").textContent = Number.isFinite(area) ? formatAxis(area) : "Undefined here";
+            $("area-detail").textContent = `∫ from ${formatAxis(selection.start)} to ${formatAxis(selection.end)} y dx`;
+          } else {
+            $("area-value").textContent = "Drag across a curve";
+            $("area-detail").textContent = `∫ y dx from drag start · ${formatAxis(t)}`;
+          }
+        } else {
+          $("coordinate-badge").innerHTML = `r: ${formatAxis(point.value)}&nbsp;&nbsp; θ: ${formatAxis(t)}`;
+          $("point-value").textContent = `(${formatAxis(point.x)}, ${formatAxis(point.y)})`;
+          $("point-detail").textContent = `r = ${formatAxis(point.value)} at θ = ${formatAxis(t)}`;
+          $("slope-label").textContent = "Radial derivative  dr/dθ";
+          $("slope-value").textContent = calculus ? formatAxis(calculus.derivative) : "Undefined here";
+          $("slope-detail").textContent = `At θ = ${formatAxis(t)} · tangent shown`;
+          $("area-label").textContent = "Swept area  ½∫r² dθ";
+          const selection = state.activeDrag && state.drag
+            ? { start: state.drag.start, end: state.drag.current }
+            : state.areaSelection?.id === active.id ? state.areaSelection : null;
+          if (selection) {
+            const area = integrate((theta) => {
+              const r = active.fn(theta);
+              return Number.isFinite(r) ? .5 * r * r : NaN;
+            }, selection.start, selection.end);
+            $("area-value").textContent = Number.isFinite(area) ? formatAxis(area) : "Undefined here";
+            $("area-detail").textContent = `½∫ from ${formatAxis(selection.start)} to ${formatAxis(selection.end)} r² dθ`;
+          } else {
+            $("area-value").textContent = "Drag to sweep area";
+            $("area-detail").textContent = `½∫ r² dθ from drag start · ${formatAxis(t)}`;
+          }
+        }
+      }
+
+      function resize() {
+        const rect = canvas.getBoundingClientRect();
+        if (!rect.width || !rect.height) return;
+        state.dpr = Math.min(window.devicePixelRatio || 1, 2);
+        state.width = rect.width;
+        state.height = rect.height;
+        canvas.width = Math.round(rect.width * state.dpr);
+        canvas.height = Math.round(rect.height * state.dpr);
+        geometry();
+        scheduleRender();
+        queueIntersectionUpdate();
+      }
+
+      function buildExpressionList() {
+        const list = $("equation-list");
+        list.replaceChildren();
+        for (const curve of state.curves) {
+          const card = document.createElement("div");
+          card.className = `equation-card${curve.id === state.selectedId ? " selected" : ""}${curve.visible ? "" : " hidden-curve"}`;
+          card.style.setProperty("--curve-color", curve.color);
+          const top = document.createElement("div");
+          top.className = "equation-top";
+          const toggle = document.createElement("button");
+          toggle.className = "curve-toggle";
+          toggle.type = "button";
+          toggle.setAttribute("aria-label", curve.visible ? "Hide graph" : "Show graph");
+          toggle.innerHTML = '<span class="curve-dot"></span>';
+          toggle.addEventListener("click", (event) => {
+            event.stopPropagation();
+            curve.visible = !curve.visible;
+            buildExpressionList();
+            scheduleRender();
+            queueIntersectionUpdate();
+          });
+          const label = document.createElement("span");
+          label.className = "equation-label";
+          label.textContent = `Expression ${state.curves.indexOf(curve) + 1}`;
+          if (curve.error) label.title = curve.error;
+          const remove = document.createElement("button");
+          remove.className = "remove-button";
+          remove.type = "button";
+          remove.setAttribute("aria-label", "Remove expression");
+          remove.textContent = "×";
+          remove.addEventListener("click", (event) => {
+            event.stopPropagation();
+            state.curves = state.curves.filter((item) => item.id !== curve.id);
+            if (state.selectedId === curve.id) state.selectedId = state.curves[0]?.id ?? null;
+            buildExpressionList();
+            scheduleRender();
+            queueIntersectionUpdate();
+          });
+          top.append(toggle, label, remove);
+          const inputWrap = document.createElement("label");
+          inputWrap.className = "equation-input-wrap";
+          const input = document.createElement("input");
+          input.className = "equation-input";
+          input.type = "text";
+          input.autocomplete = "off";
+          input.spellcheck = false;
+          input.setAttribute("aria-label", "Expression");
+          input.placeholder = "Enter a function or equation";
+          input.value = curve.expression;
+          curve.fn = compiled(curve);
+          const errorMessage = document.createElement("div");
+          errorMessage.className = "expression-error";
+          errorMessage.textContent = curve.error;
+          errorMessage.hidden = !curve.error;
+          input.addEventListener("focus", () => selectCurve(curve.id));
+          input.addEventListener("input", () => {
+            curve.expression = input.value;
+            curve.fn = compiled(curve);
+            input.classList.toggle("invalid", !!curve.error);
+            input.title = curve.error;
+            label.title = curve.error;
+            errorMessage.textContent = curve.error;
+            errorMessage.hidden = !curve.error;
+            if (!curve.expression.trim()) {
+              state.pointer = null;
+              state.drag = null;
+              state.areaSelection = null;
+              state.activeDrag = false;
+            }
+            scheduleRender();
+            queueIntersectionUpdate();
+          });
+          inputWrap.append(input);
+          card.addEventListener("pointerdown", () => selectCurve(curve.id));
+          card.append(top, inputWrap, errorMessage);
+          list.append(card);
+          if (curve.error) input.classList.add("invalid");
+        }
+      }
+
+      function selectCurve(id) {
+        state.selectedId = id;
+        document.querySelectorAll(".equation-card").forEach((card, index) => {
+          const curve = state.curves[index];
+          card.classList.toggle("selected", curve?.id === id);
+        });
+        scheduleRender();
+      }
+
+      function addCurve(expression) {
+        const id = state.nextId++;
+        const curve = { id, expression: expression ?? "", color: COLORS[(id - 1) % COLORS.length], visible: true, error: "" };
+        state.curves.push(curve);
+        state.selectedId = id;
+        buildExpressionList();
+        scheduleRender();
+        queueIntersectionUpdate();
+        const input = $("equation-list").lastElementChild?.querySelector("input");
+        input?.focus();
+        input?.select();
+      }
+
+      function setMode(mode) {
+        if (mode === state.mode) return;
+        const oldVariable = state.mode === "cartesian" ? "x" : "theta";
+        const newVariable = mode === "cartesian" ? "x" : "theta";
+        let translated = 0;
+        let implicitCount = 0;
+        for (const curve of state.curves) {
+          const equality = curve.expression.split("=");
+          const leftSide = equality.length === 2 ? equality[0].trim().toLowerCase() : "";
+          if (leftSide === "y" || leftSide === "r") {
+            const target = mode === "cartesian" ? "y" : "r";
+            const rewritten = equality[1].trim().replace(new RegExp(`\\b${oldVariable}\\b`, "gi"), newVariable);
+            const converted = `${target} = ${rewritten}`;
+            if (converted !== curve.expression) translated++;
+            curve.expression = converted;
+          } else if (curve.expression.includes("=")) {
+            implicitCount++;
+            continue;
+          }
+          else {
+            const converted = curve.expression.replace(new RegExp(`\\b${oldVariable}\\b`, "gi"), newVariable);
+            if (converted !== curve.expression) translated++;
+            curve.expression = converted;
+          }
+        }
+        state.mode = mode;
+        state.pointer = null;
+        state.drag = null;
+        state.areaSelection = null;
+        state.activeDrag = false;
+        $("cartesian-mode").classList.toggle("active", mode === "cartesian");
+        $("cartesian-mode").setAttribute("aria-pressed", String(mode === "cartesian"));
+        $("polar-mode").classList.toggle("active", mode === "polar");
+        $("polar-mode").setAttribute("aria-pressed", String(mode === "polar"));
+        $("graph-title").textContent = mode === "cartesian" ? "Cartesian plane" : "Polar plane";
+        $("slope-icon").textContent = mode === "cartesian" ? "dy/dx" : "dr/dθ";
+        $("graph-subtitle").textContent = mode === "cartesian"
+          ? "Drag across a curve to explore its tangent and signed area."
+          : "Polar graphs · Drag to inspect dr/dθ and swept area.";
+        $("footnote").textContent = mode === "cartesian"
+          ? "Enter a function of x or an implicit equation such as x^2 + y^2 = 1. Trig functions use radians."
+          : "Angles are in radians. Polar calculus shows dr/dθ and swept area ½∫r²dθ. Implicit x,y equations remain in Cartesian coordinates.";
+        buildExpressionList();
+        scheduleRender();
+        queueIntersectionUpdate();
+        showToast(translated
+          ? `Rewrote ${oldVariable} as ${newVariable} in ${translated} function${translated === 1 ? "" : "s"}. Implicit x,y equations stay unchanged.`
+          : implicitCount
+            ? "Implicit equations use x,y coordinates and remain unchanged in both graph views."
+            : `Switched coordinates. Enter an expression using ${newVariable}.`);
+      }
+
+      function showToast(message) {
+        const toast = $("toast");
+        toast.textContent = message;
+        toast.classList.add("visible");
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => toast.classList.remove("visible"), 3200);
+      }
+
+      function localPointer(event) {
+        const rect = canvas.getBoundingClientRect();
+        return { x: event.clientX - rect.left, y: event.clientY - rect.top };
+      }
+
+      function variableAt(position) {
+        const active = state.curves.find((curve) => curve.id === state.selectedId);
+        if (active?.relation) return toWorld(position.x, position.y);
+        if (state.mode === "cartesian") return toWorld(position.x, position.y).x;
+        const world = toWorld(position.x, position.y);
+        let theta = Math.atan2(world.y, world.x);
+        if (state.pointer?.variable != null) {
+          const previous = state.pointer.variable;
+          while (theta - previous > Math.PI) theta -= Math.PI * 2;
+          while (theta - previous < -Math.PI) theta += Math.PI * 2;
+        }
+        return theta;
+      }
+
+      canvas.addEventListener("pointerdown", (event) => {
+        const position = localPointer(event);
+        const active = state.curves.find((curve) => curve.id === state.selectedId);
+        const variable = variableAt(position);
+        const point = active ? curvePoint(active, variable) : null;
+        const pointScreen = point ? toScreen(point.x, point.y) : null;
+        const nearCurve = pointScreen && Math.hypot(position.x - pointScreen.x, position.y - pointScreen.y) < 30;
+        if (!nearCurve) {
+          state.drag = { kind: "pan", x: position.x, y: position.y, panX: state.panX, panY: state.panY };
+          canvas.style.cursor = "grabbing";
+        } else {
+          state.pointer = { ...position, variable };
+          state.drag = { kind: "curve", start: variable, current: variable };
+          state.areaSelection = null;
+          state.activeDrag = true;
+          canvas.style.cursor = "grabbing";
+        }
+        canvas.setPointerCapture(event.pointerId);
+        scheduleRender();
+      });
+
+      canvas.addEventListener("pointermove", (event) => {
+        const position = localPointer(event);
+        if (state.drag?.kind === "pan") {
+          state.panX = state.drag.panX + position.x - state.drag.x;
+          state.panY = state.drag.panY + position.y - state.drag.y;
+        } else {
+          const variable = variableAt(position);
+          const active = state.curves.find((curve) => curve.id === state.selectedId);
+          const point = active?.relation ? curvePoint(active, variable) : null;
+          const pointScreen = point ? toScreen(point.x, point.y) : null;
+          const nearCurve = !active?.relation || (pointScreen && Math.hypot(position.x - pointScreen.x, position.y - pointScreen.y) < 40);
+          state.pointer = nearCurve ? { ...position, variable: active?.relation && point ? point : variable } : null;
+          if (state.drag?.kind === "curve") state.drag.current = variable;
+        }
+        scheduleRender();
+      });
+
+      function endDrag(event) {
+        const didPan = state.drag?.kind === "pan";
+        if (state.drag?.kind === "curve") {
+          state.activeDrag = false;
+          if (state.drag && state.pointer) {
+            state.pointer.variable = state.drag.current;
+            state.areaSelection = { id: state.selectedId, start: state.drag.start, end: state.drag.current };
+          }
+        }
+        state.drag = null;
+        canvas.style.cursor = "crosshair";
+        if (event.pointerId != null && canvas.hasPointerCapture(event.pointerId)) canvas.releasePointerCapture(event.pointerId);
+        scheduleRender();
+        if (didPan) queueIntersectionUpdate();
+      }
+      canvas.addEventListener("pointerup", endDrag);
+      canvas.addEventListener("pointercancel", endDrag);
+      canvas.addEventListener("pointerleave", (event) => {
+        if (!state.drag) {
+          state.pointer = null;
+          scheduleRender();
+        }
+      });
+      canvas.addEventListener("wheel", (event) => {
+        event.preventDefault();
+        state.zoom = clamp(state.zoom * (event.deltaY < 0 ? 1.12 : 1 / 1.12), .35, 8);
+        $("zoom-level").textContent = `${state.zoom.toFixed(1)}×`;
+        scheduleRender();
+        queueIntersectionUpdate();
+      }, { passive: false });
+
+      function resetView() {
+        state.zoom = 1;
+        state.panX = 0;
+        state.panY = 0;
+        $("zoom-level").textContent = "1.0×";
+        scheduleRender();
+        queueIntersectionUpdate();
+      }
+
+      function setIntersectionVisibility(visible) {
+        state.intersectionsVisible = visible;
+        $("intersection-panel").hidden = !visible;
+        $("find-intersections").classList.toggle("active", visible);
+        $("find-intersections").setAttribute("aria-pressed", String(visible));
+        if (!visible) {
+          state.intersections = [];
+          $("intersection-list").replaceChildren();
+          $("intersection-title").textContent = "Intersection points";
+          scheduleRender();
+          return;
+        }
+        requestAnimationFrame(() => {
+          render();
+          calculateIntersections();
+          scheduleRender();
+        });
+      }
+
+      $("cartesian-mode").addEventListener("click", () => setMode("cartesian"));
+      $("polar-mode").addEventListener("click", () => setMode("polar"));
+      $("add-top").addEventListener("click", () => addCurve());
+      $("add-bottom").addEventListener("click", () => addCurve());
+      $("find-intersections").addEventListener("click", () => setIntersectionVisibility(!state.intersectionsVisible));
+      $("close-intersections").addEventListener("click", () => setIntersectionVisibility(false));
+      $("zoom-in").addEventListener("click", () => { state.zoom = clamp(state.zoom * 1.25, .35, 8); $("zoom-level").textContent = `${state.zoom.toFixed(1)}×`; scheduleRender(); queueIntersectionUpdate(); });
+      $("zoom-out").addEventListener("click", () => { state.zoom = clamp(state.zoom / 1.25, .35, 8); $("zoom-level").textContent = `${state.zoom.toFixed(1)}×`; scheduleRender(); queueIntersectionUpdate(); });
+      $("reset-view").addEventListener("click", resetView);
+      function showPage(page) {
+        const showGraph = page === "graph";
+        $("graph-page").hidden = !showGraph;
+        $("appearance-page").hidden = showGraph;
+        $("mode-switch").hidden = !showGraph;
+        $("reset-view").hidden = !showGraph;
+        $("graph-page-button").classList.toggle("active", showGraph);
+        $("appearance-page-button").classList.toggle("active", !showGraph);
+        if (showGraph) $("graph-page-button").setAttribute("aria-current", "page");
+        else $("graph-page-button").removeAttribute("aria-current");
+        if (showGraph) requestAnimationFrame(resize);
+      }
+      $("graph-page-button").addEventListener("click", () => showPage("graph"));
+      $("appearance-page-button").addEventListener("click", () => showPage("appearance"));
+      document.querySelectorAll("[data-theme-option]").forEach((button) => {
+        button.addEventListener("click", () => {
+          const theme = button.dataset.themeOption;
+          document.documentElement.dataset.theme = theme;
+          document.querySelectorAll("[data-theme-option]").forEach((option) => {
+            const selected = option === button;
+            option.setAttribute("aria-pressed", String(selected));
+            option.querySelector(".theme-check").hidden = !selected;
+          });
+          scheduleRender();
+        });
+      });
+      const examples = {
+        cartesian: ["cos(x)", "sqrt(abs(x))", "x^2 + y^2 = 1", "x^2 + y^2 = 4"],
+        polar: ["2*cos(3*theta)", "theta", "1 + cos(theta)", "2*sin(4*theta)"]
+      };
+      function updateExamples() {
+        const holder = $("examples");
+        holder.replaceChildren();
+        for (const expression of examples[state.mode]) {
+          const chip = document.createElement("button");
+          chip.type = "button";
+          chip.className = "example-chip";
+          chip.textContent = expression;
+          chip.addEventListener("click", () => {
+            const selected = state.curves.find((curve) => curve.id === state.selectedId);
+            if (selected) {
+              selected.expression = expression;
+              selected.fn = compiled(selected);
+              buildExpressionList();
+              scheduleRender();
+              queueIntersectionUpdate();
+            } else addCurve(expression);
+          });
+          holder.append(chip);
+        }
+      }
+      $("cartesian-mode").addEventListener("click", updateExamples);
+      $("polar-mode").addEventListener("click", updateExamples);
+
+      const observer = new ResizeObserver(resize);
+      observer.observe($("chart-shell"));
+      buildExpressionList();
+      updateExamples();
+      resize();
+    })();
+  </script>
+</body>
+</html>
